@@ -60,3 +60,19 @@ export interface OrderDetailResponse {
   order: OpsOrder;
   history: OrderHistoryItem[];
 }
+
+export interface CustomerOrderView {
+  reference: string;
+  customerName: string;
+  service: ServiceType;
+  serviceLabel: string;
+  receivedOn: string;
+  stage: OrderStage;
+  stageLabel: string;
+  stageDescription: string;
+  progressStage: Exclude<OrderStage, "ON_HOLD">;
+  isOnHold: boolean;
+  isDelivered: boolean;
+  holdMessage: string | null;
+  estimatedCompletionDate: string;
+}

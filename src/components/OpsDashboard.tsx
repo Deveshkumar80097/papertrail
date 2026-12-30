@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HoldModal } from "@/components/HoldModal";
 import { DuplicateBadge, RiskBadge, StageBadge } from "@/components/OrderBadges";
@@ -209,12 +210,20 @@ export function OpsDashboard() {
               Operations dashboard — document service tracking &amp; stage workflow
             </p>
           </div>
-          {today && (
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700">
-              <span className="text-slate-500">Today:</span>{" "}
-              <span className="font-semibold text-slate-900">{formatDisplayDate(today)}</span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/track"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-slate-900"
+            >
+              Customer tracker →
+            </Link>
+            {today && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm text-slate-700">
+                <span className="text-slate-500">Today:</span>{" "}
+                <span className="font-semibold text-slate-900">{formatDisplayDate(today)}</span>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
