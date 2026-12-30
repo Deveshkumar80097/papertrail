@@ -49,6 +49,7 @@ export function OpsDashboard() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
+  const [viewMode, setViewMode] = useState<"all" | "top10">("all");
   const [stageFilter, setStageFilter] = useState<"" | OrderStage>("");
   const [riskFilter, setRiskFilter] = useState<"" | RiskStatus>("");
   const [actingAs, setActingAs] = useState("");
@@ -88,6 +89,7 @@ export function OpsDashboard() {
     setLoading(true);
     setFetchError(null);
     const params = new URLSearchParams();
+    if (viewMode === "top10") params.set("view", "top10");
     if (stageFilter) params.set("stage", stageFilter);
     if (riskFilter) params.set("risk", riskFilter);
     const query = params.toString();
@@ -108,7 +110,7 @@ export function OpsDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [stageFilter, riskFilter]);
+  }, [viewMode, stageFilter, riskFilter]);
 
   useEffect(() => {
     fetchOrders();
@@ -189,6 +191,8 @@ export function OpsDashboard() {
   }
 
   const hasActiveFilters = stageFilter !== "" || riskFilter !== "";
+  const isTop10 = viewMode === "top10";
+  const columnCount = isTop10 ? 6 : 5;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -306,6 +310,73 @@ export function OpsDashboard() {
           <SummaryCard label="Duplicates" value={counts.duplicates} tone="orange" />
         </div>
 
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div
+            role="tablist"
+            aria-label="Order queue view"
+            className="inline-flex rounded-lg border border-slate-200 bg-white p-1 shadow-xs"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isTop10}
+              onClick={() => setViewMode("all")}
+              className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                !isTop10
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              All Orders
+              <span
+                className={`ml-2 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
+                  !isTop10 ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {counts.total}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isTop10}
+              onClick={() => setViewMode("top10")}
+              className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                isTop10
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              Today&apos;s Top 10
+              <span
+                className={`ml-2 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
+                  isTop10 ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {Math.min(counts.open, 10)}
+              </span>
+            </button>
+          </div>
+          {isTop10 && hasActiveFilters && (
+            <p className="text-xs text-slate-500">
+              Filters are narrowing the ranked Top 10 list.
+            </p>
+          )}
+        </div>
+
+        {isTop10 && (
+          <div className="mb-4 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-sm text-indigo-950">
+            <p className="font-semibold">How Today&apos;s Top 10 is ranked</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-indigo-900/90">
+              Open orders are scored transparently to help you pick the 10 highest-impact items
+              first: actionable orders ahead of holds waiting on customers, SLA urgency (Late &gt;
+              At Risk &gt; On Track), tight needed-by dates earlier than SLA, working days stuck in
+              the current stage, and quick wins ready for delivery (Issued). Long-stale holds get a
+              follow-up nudge so they don&apos;t go forgotten. Delivered orders are excluded.
+            </p>
+          </div>
+        )}
+
         {feedback && (
           <div
             role="status"
@@ -337,6 +408,7 @@ export function OpsDashboard() {
             <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
+                  {isTop10 && <th className="w-20 px-4 py-3">Rank</th>}
                   <th className="px-4 py-3">Order</th>
                   <th className="px-4 py-3">Stage</th>
                   <th className="px-4 py-3">SLA &amp; Needed By</th>
@@ -347,7 +419,7 @@ export function OpsDashboard() {
               <tbody className="divide-y divide-slate-100 bg-white">
                 {loading && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={columnCount} className="px-4 py-10 text-center text-sm text-slate-500">
                       Loading orders...
                     </td>
                   </tr>
@@ -355,7 +427,7 @@ export function OpsDashboard() {
 
                 {!loading && orders.length === 0 && (
                   <tr>
-                    <td colSpan={5} className="px-4 py-10 text-center text-sm text-slate-500">
+                    <td colSpan={columnCount} className="px-4 py-10 text-center text-sm text-slate-500">
                       No orders match the current filters.
                     </td>
                   </tr>
@@ -372,6 +444,18 @@ export function OpsDashboard() {
                         key={order.reference}
                         className="align-top transition-colors hover:bg-slate-50/70"
                       >
+                        {isTop10 && (
+                          <td className="px-4 py-3.5">
+                            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold tabular-nums text-white">
+                              {order.rank ?? "—"}
+                            </span>
+                            {typeof order.score === "number" && (
+                              <div className="mt-1 text-[11px] font-medium tabular-nums text-slate-500">
+                                {order.score} pts
+                              </div>
+                            )}
+                          </td>
+                        )}
                         <td className="px-4 py-3.5">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-semibold text-slate-900">
@@ -387,6 +471,31 @@ export function OpsDashboard() {
                           <div className="mt-0.5 text-xs text-slate-500">
                             {order.serviceLabel} · Received {formatDisplayDate(order.receivedOn)}
                           </div>
+                          {isTop10 && order.primaryReason && (
+                            <div className="mt-2 rounded-md border border-indigo-100 bg-indigo-50/60 px-2.5 py-1.5 text-xs text-indigo-950">
+                              <p className="font-medium">{order.primaryReason}</p>
+                              {order.factors && order.factors.length > 0 && (
+                                <details className="mt-1">
+                                  <summary className="cursor-pointer select-none text-[11px] font-medium text-indigo-700 hover:text-indigo-900">
+                                    Why this rank?
+                                  </summary>
+                                  <ul className="mt-1 space-y-0.5 text-[11px] text-indigo-900/90">
+                                    {order.factors.map((factor) => (
+                                      <li
+                                        key={`${order.reference}-${factor.label}`}
+                                        className="flex items-center justify-between gap-3"
+                                      >
+                                        <span>{factor.label}</span>
+                                        <span className="font-mono font-medium tabular-nums">
+                                          +{factor.points}
+                                        </span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </details>
+                              )}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-4 py-3.5">
@@ -506,8 +615,18 @@ export function OpsDashboard() {
         </div>
 
         <p className="mt-3 text-xs text-slate-500">
-          Showing {orders.length} of {counts.total} orders. Held orders keep their original SLA due
-          date visible so urgent customer follow-ups stay on the radar.
+          {isTop10 ? (
+            <>
+              Showing top {orders.length} of {counts.open} open orders
+              {today ? ` ranked for ${formatDisplayDate(today)}` : ""}. Delivered orders are
+              excluded.
+            </>
+          ) : (
+            <>
+              Showing {orders.length} of {counts.total} orders. Held orders keep their original SLA
+              due date visible so urgent customer follow-ups stay on the radar.
+            </>
+          )}
         </p>
       </main>
 
